@@ -17,6 +17,7 @@ type Settings struct {
 	ShowBookmarksBar  bool     `json:"showBookmarksBar"`
 	AutoHibernate     bool     `json:"autoHibernate"`
 	FilterLists       []string `json:"filterLists"`
+	DNSProvider       string   `json:"dnsProvider"`
 	SearchEngine      string   `json:"searchEngine"`
 	HomeURL           string   `json:"homeUrl"`
 	CustomRules       []string `json:"customRules"`
@@ -58,6 +59,7 @@ func DefaultSettings() Settings {
 		ShowBookmarksBar:  true,
 		AutoHibernate:     true,
 		FilterLists:       []string{"easylist", "easyprivacy", "easylist_cookie", "fanboy_annoyances"},
+		DNSProvider:       "system",
 		SearchEngine:      "duckduckgo",
 		HomeURL:           "https://duckduckgo.com",
 		CustomRules:       []string{},
@@ -91,6 +93,9 @@ func (s *Store) load() {
 	}
 	if len(s.settings.FilterLists) == 0 {
 		s.settings.FilterLists = []string{"easylist", "easyprivacy", "easylist_cookie", "fanboy_annoyances"}
+	}
+	if s.settings.DNSProvider == "" {
+		s.settings.DNSProvider = "system"
 	}
 	s.readJSON("bookmarks.json", &s.bookmarks)
 	s.readJSON("history.json", &s.history)

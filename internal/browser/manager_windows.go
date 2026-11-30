@@ -102,6 +102,35 @@ func NewManager(
 	}
 }
 
+// DNSProviderDef defines a built-in DNS-over-HTTPS (DoH) provider.
+type DNSProviderDef struct {
+	ID       string
+	Label    string
+	Template string
+}
+
+// AvailableDNSProviders lists popular DNS-over-HTTPS options.
+var AvailableDNSProviders = []DNSProviderDef{
+	{ID: "system", Label: "System Default (OS DNS)", Template: ""},
+	{ID: "cloudflare", Label: "Cloudflare (1.1.1.1)", Template: "https://cloudflare-dns.com/dns-query"},
+	{ID: "cloudflare_family", Label: "Cloudflare Family (Malware + Adult)", Template: "https://family.cloudflare-dns.com/dns-query"},
+	{ID: "quad9", Label: "Quad9 (9.9.9.9 Security)", Template: "https://dns.quad9.net/dns-query"},
+	{ID: "adguard", Label: "AdGuard DNS (Ad & Tracker Block)", Template: "https://dns.adguard-dns.com/dns-query"},
+	{ID: "google", Label: "Google Public DNS (8.8.8.8)", Template: "https://dns.google/dns-query"},
+	{ID: "nextdns", Label: "NextDNS", Template: "https://dns.nextdns.io/dns-query"},
+	{ID: "mullvad", Label: "Mullvad DNS (No-Log)", Template: "https://dns.mullvad.net/dns-query"},
+	{ID: "opendns", Label: "OpenDNS", Template: "https://doh.opendns.com/dns-query"},
+}
+
+func dnsTemplateForID(id string) string {
+	for _, p := range AvailableDNSProviders {
+		if p.ID == id {
+			return p.Template
+		}
+	}
+	return ""
+}
+
 // AttachMainWindow initializes CEF and binds the Win32 parent HWND.
 func (m *Manager) AttachMainWindow(hwnd uintptr) error {
 	m.mainHWND = hwnd
@@ -112,7 +141,8 @@ func (m *Manager) AttachMainWindow(hwnd uintptr) error {
 	cachePath := filepath.Join(cfgDir, "GoSwim", "cef_profile")
 	_ = os.MkdirAll(cachePath, 0o755)
 	exe, _ := os.Executable()
-	if !cef.Initialize(cachePath, filepath.Dir(exe)) {
+	dohURL := dnsTemplateForID(m.store.GetSettings().DNSProvider)
+	if !cef.Initialize(cachePath, filepath.Dir(exe), dohURL) {
 		return fmt.Errorf("cef.Initialize failed")
 	}
 	m.cefReady = true

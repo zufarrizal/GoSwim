@@ -193,6 +193,16 @@ type RequestContextSettings struct {
 	_pad1                            int32
 }
 
+// App matches cef_app_t.
+type App struct {
+	Base                          BaseRefCounted
+	OnBeforeCommandLineProcessing uintptr
+	OnRegisterCustomSchemes       uintptr
+	GetResourceBundleHandler      uintptr
+	GetBrowserProcessHandler      uintptr
+	GetRenderProcessHandler       uintptr
+}
+
 // Client matches cef_client_t.
 type Client struct {
 	Base                     BaseRefCounted
@@ -332,13 +342,31 @@ func ExecuteProcess() int {
 	return int(int32(r))
 }
 
-// Initialize starts the CEF browser process with multi_threaded_message_loop = 1.
-func Initialize(cachePath, exeDir string) bool {
+var appInstance *App
+
+// Initialize starts the CEF browser process with multi_threaded_message_loop = 1
+// and optional DNS-over-HTTPS template URL.
+func Initialize(cachePath, exeDir, dohTemplate string) bool {
 	if err := Init(); err != nil {
 		return false
 	}
 	hInst, _, _ := procGetModuleHandleW.Call(0)
 	args := MainArgs{Instance: hInst}
+
+	var appPtr uintptr
+	if dohTemplate != "" {
+		appInstance = &App{
+			Base: makeBase(unsafe.Sizeof(App{})),
+			OnBeforeCommandLineProcessing: syscall.NewCallback(func(_ uintptr, processType uintptr, cmdLine uintptr) uintptr {
+				if processType == 0 && cmdLine != 0 {
+					CommandLineAppendSwitchWithValue(cmdLine, "dns-over-https-mode", "secure")
+					CommandLineAppendSwitchWithValue(cmdLine, "dns-over-https-templates", dohTemplate)
+				}
+				return 0
+			}),
+		}
+		appPtr = uintptr(unsafe.Pointer(appInstance))
+	}
 
 	var settings Settings
 	settings.Size = unsafe.Sizeof(settings)
@@ -355,7 +383,7 @@ func Initialize(cachePath, exeDir string) bool {
 	r, _, _ := procInitialize.Call(
 		uintptr(unsafe.Pointer(&args)),
 		uintptr(unsafe.Pointer(&settings)),
-		0, 0,
+		appPtr, 0,
 	)
 	ClearString(&settings.RootCachePath)
 	ClearString(&settings.CachePath)
@@ -504,6 +532,16 @@ func FrameExecuteJS(f uintptr, code string) {
 	defer ClearString(&s)
 	defer ClearString(&u)
 	vtableCall(f, 19, uintptr(unsafe.Pointer(&s)), uintptr(unsafe.Pointer(&u)), 0)
+}
+
+// CommandLine methods (cef_command_line_t)
+func CommandLineAppendSwitchWithValue(cmdLine uintptr, name, value string) {
+	var n, v String
+	SetString(&n, name)
+	SetString(&v, value)
+	defer ClearString(&n)
+	defer ClearString(&v)
+	vtableCall(cmdLine, 20, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&v)))
 }
 
 // Request methods (cef_request_t)

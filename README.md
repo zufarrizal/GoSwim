@@ -10,7 +10,7 @@ A lightweight, privacy-first Windows browser built with **Go + CEF 150 (Chromium
 - **GoSwim Shields & Filter Lists**:
   - Native `on_before_resource_load` ad & tracker blocking with 55+ toggleable filter lists across **General, YouTube & Annoyances** (EasyList, EasyPrivacy, EasyList Cookie, Fanboy's Annoyances, AI suggestions, Newsletter popups, Mobile app promos, Social media, YouTube Shorts/Playables/Members-only/Thumbnails/End elements/Mobile distractions, AdGuard URL Tracking, Chat apps) and **Regional & Special** lists (Anti-Porn, Arabic, Bulgarian, Chinese, Czech/Slovak, Dutch, Estonian, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Icelandic, Indonesian ABPindo, Italian, Japanese, Korean, Latvian, Lithuanian, Macedonian, Nordic, Persian, Polish, Romanian, Russian, Slovenian, Spanish, Portuguese, Swedish, Thai, Turkish, Vietnamese, Experimental).
   - YouTube `document_start` JSON-pruning scriptlet (`adPlacements`, `playerAds`, `adSlots`) + in-stream ad fallback to avoid anti-adblock bait triggers.
-  - Automatic HTTP-to-HTTPS upgrades, tracking query-parameter stripping (`utm_*`, `fbclid`, `gclid`, etc.), and basic DNT/WebGL fingerprint hardening.
+  - Automatic HTTP-to-HTTPS upgrades, tracking query-parameter stripping (`utm_*`, `fbclid`, `gclid`, etc.), **Secure DNS (DNS-over-HTTPS)** provider selector (Cloudflare, Quad9, AdGuard DNS, Google, NextDNS, Mullvad, OpenDNS), and basic DNT/WebGL fingerprint hardening.
 - **Multi-Tab & Private Mode**:
   - Normal and isolated **Private** tabs (in-memory `CefRequestContext`, no history recorded).
   - Keyboard shortcuts: `Ctrl+T` (New Tab), `Ctrl+Shift+N` (Private Tab), `Ctrl+W` (Close Tab), `Ctrl+L` (Address Bar), `Ctrl+R` / `F5` (Reload).

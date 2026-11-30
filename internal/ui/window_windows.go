@@ -1306,6 +1306,14 @@ func (w *AppWindow) openSettingsMenu() {
 	appendMenuItem(menu, 5, flag(cfg.ShowBookmarksBar), "Show Bookmarks Bar")
 	appendMenuItem(menu, 6, flag(cfg.AutoHibernate), "Auto-Hibernate Inactive Tabs (60s)")
 	appendMenuItem(menu, 0, mfSeparator, "")
+	dnsSub, _, _ := procCreatePopupMenu.Call()
+	defer procDestroyMenu.Call(dnsSub)
+	for i, p := range browser.AvailableDNSProviders {
+		appendMenuItem(dnsSub, uintptr(200+i), flag(cfg.DNSProvider == p.ID), p.Label)
+	}
+	dnsTitle, _ := windows.UTF16PtrFromString("DNS (Secure DoH)")
+	procAppendMenuW.Call(menu, mfPopup, dnsSub, uintptr(unsafe.Pointer(dnsTitle)))
+	appendMenuItem(menu, 0, mfSeparator, "")
 	appendMenuItem(menu, 10, flag(cfg.SearchEngine == "duckduckgo"), "Search: DuckDuckGo")
 	appendMenuItem(menu, 11, flag(cfg.SearchEngine == "startpage"), "Search: Startpage")
 	appendMenuItem(menu, 12, flag(cfg.SearchEngine == "google"), "Search: Google")
@@ -1384,6 +1392,12 @@ func (w *AppWindow) openSettingsMenu() {
 					w.showToast(fmt.Sprintf("Synced: %d rules", count))
 				})
 			})
+			return
+		}
+		if cmd >= 200 && int(cmd-200) < len(browser.AvailableDNSProviders) {
+			cfg.DNSProvider = browser.AvailableDNSProviders[cmd-200].ID
+			_ = w.store.SaveSettings(cfg)
+			w.showToast("DNS saved (restart to apply)")
 			return
 		}
 		return
