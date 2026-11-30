@@ -1277,13 +1277,26 @@ func (w *AppWindow) openSettingsMenu() {
 
 	filterSub, _, _ := procCreatePopupMenu.Call()
 	defer procDestroyMenu.Call(filterSub)
+	genSub, _, _ := procCreatePopupMenu.Call()
+	defer procDestroyMenu.Call(genSub)
+	regSub, _, _ := procCreatePopupMenu.Call()
+	defer procDestroyMenu.Call(regSub)
+
 	enabledMap := make(map[string]bool, len(cfg.FilterLists))
 	for _, id := range cfg.FilterLists {
 		enabledMap[id] = true
 	}
 	for i, def := range shields.AvailableFilterLists {
-		appendMenuItem(filterSub, uintptr(100+i), flag(enabledMap[def.ID]), def.Label)
+		if def.Category == "regional" {
+			appendMenuItem(regSub, uintptr(100+i), flag(enabledMap[def.ID]), def.Label)
+		} else {
+			appendMenuItem(genSub, uintptr(100+i), flag(enabledMap[def.ID]), def.Label)
+		}
 	}
+	genTitle, _ := windows.UTF16PtrFromString("General, YouTube & Annoyances")
+	procAppendMenuW.Call(filterSub, mfPopup, genSub, uintptr(unsafe.Pointer(genTitle)))
+	regTitle, _ := windows.UTF16PtrFromString("Regional & Special Lists")
+	procAppendMenuW.Call(filterSub, mfPopup, regSub, uintptr(unsafe.Pointer(regTitle)))
 	appendMenuItem(filterSub, 0, mfSeparator, "")
 	appendMenuItem(filterSub, 199, mfString, fmt.Sprintf("Sync Lists (%d rules active)", w.filter.RuleCount()))
 	subTitle, _ := windows.UTF16PtrFromString("Filter Lists (Adblock & Annoyances)")

@@ -38,8 +38,20 @@ func BuildSiteScriptWithFilter(pageURL string, shieldsOn bool, fingerprintOn boo
 		if fe != nil && fe.IsListEnabled("yt_shorts") {
 			extraCSS += `ytd-rich-shelf-renderer[is-shorts],ytd-reel-shelf-renderer,ytd-guide-entry-renderer a[title="Shorts"],ytd-mini-guide-entry-renderer[aria-label="Shorts"]{display:none!important;}`
 		}
+		if fe != nil && fe.IsListEnabled("yt_playables") {
+			extraCSS += `ytd-mini-game-card-view-model,ytd-guide-entry-renderer a[title="Playables"]{display:none!important;}`
+		}
 		if fe != nil && fe.IsListEnabled("yt_end_elements") {
 			extraCSS += `.ytp-ce-element,.ytp-endscreen-content{display:none!important;}`
+		}
+		if fe != nil && fe.IsListEnabled("yt_members_only") {
+			extraCSS += `ytd-rich-item-renderer:has(.badge-style-type-members-only),ytd-video-renderer:has(.badge-style-type-members-only){display:none!important;}`
+		}
+		if fe != nil && fe.IsListEnabled("yt_thumbnails") {
+			extraCSS += `ytd-thumbnail img,yt-thumbnail-view-model img{visibility:hidden!important;}`
+		}
+		if fe != nil && (fe.IsListEnabled("yt_mobile_recs") || fe.IsListEnabled("yt_mobile_distractions")) {
+			extraCSS += `ytm-rich-section-renderer,ytm-reel-shelf-renderer{display:none!important;}`
 		}
 		b.WriteString(`
 function pruneAds(obj){
@@ -101,9 +113,18 @@ setInterval(function(){
 },400);
 `)
 	} else {
-		cookieCSS := ""
+		extraCSS := ""
 		if fe != nil && fe.IsListEnabled("easylist_cookie") {
-			cookieCSS = `#onetrust-banner-sdk,#CybotCookiebotDialog,.qc-cmp2-container,[id*='cookie-banner'],[class*='cookie-banner'],[id*='cookie-consent'],[class*='cookie-consent']{display:none!important;}`
+			extraCSS += `#onetrust-banner-sdk,#CybotCookiebotDialog,.qc-cmp2-container,[id*='cookie-banner'],[class*='cookie-banner'],[id*='cookie-consent'],[class*='cookie-consent']{display:none!important;}`
+		}
+		if fe != nil && fe.IsListEnabled("ai_suggestions") {
+			extraCSS += `[data-attrid="SGE"],[aria-label*="AI Overview"],.M8OgIe{display:none!important;}`
+		}
+		if fe != nil && fe.IsListEnabled("newsletter_popup") {
+			extraCSS += `[class*="newsletter-modal"],[id*="newsletter-popup"],[class*="newsletter-popup"]{display:none!important;}`
+		}
+		if fe != nil && fe.IsListEnabled("chat_app_blocker") {
+			extraCSS += `#intercom-container,#drift-widget,.crisp-client,#launcher{display:none!important;}`
 		}
 		b.WriteString(`
 function injectStyle(){
@@ -111,7 +132,7 @@ function injectStyle(){
     if(document.getElementById("goswim-cosmetic-shield"))return;
     var s=document.createElement("style");
     s.id="goswim-cosmetic-shield";
-    s.textContent="ins.adsbygoogle,[id^='google_ads_'],[id^='div-gpt-ad'],[data-ad],[data-ad-slot],[aria-label='Advertisement'],.adsbygoogle,.ad-banner,.ad-container,.ad-slot,.ad-wrapper,.advertisement,.sponsored-post{display:none!important;}` + cookieCSS + `";
+    s.textContent="ins.adsbygoogle,[id^='google_ads_'],[id^='div-gpt-ad'],[data-ad],[data-ad-slot],[aria-label='Advertisement'],.adsbygoogle,.ad-banner,.ad-container,.ad-slot,.ad-wrapper,.advertisement,.sponsored-post{display:none!important;}` + extraCSS + `";
     (document.head||document.documentElement).appendChild(s);
   }catch(_){}
 }

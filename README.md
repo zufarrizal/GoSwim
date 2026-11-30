@@ -8,7 +8,7 @@ A lightweight, privacy-first Windows browser built with **Go + CEF 150 (Chromium
   - Compact icon-first toolbar (`+`, `P+`, `←`, `→`, `↻`, `▸`, `◈`, `★`, `☰`, `◷`, `⚙`) and **favicon-only Bookmarks Bar**.
   - **Tab Hibernation (Memory Saver)**: Auto-unloads idle background tabs after 60s (or manually via `◈` / `⚙`).
 - **GoSwim Shields & Filter Lists**:
-  - Native `on_before_resource_load` ad & tracker blocking with downloadable community filter lists (**EasyList**, **EasyPrivacy**, **EasyList Cookie**, **Fanboy's Annoyances**, **Fanboy's Social**, **AdGuard Tracking**, **ABPindo**, plus **YouTube Shorts** and **YouTube End Elements** toggles).
+  - Native `on_before_resource_load` ad & tracker blocking with 55+ toggleable filter lists across **General, YouTube & Annoyances** (EasyList, EasyPrivacy, EasyList Cookie, Fanboy's Annoyances, AI suggestions, Newsletter popups, Mobile app promos, Social media, YouTube Shorts/Playables/Members-only/Thumbnails/End elements/Mobile distractions, AdGuard URL Tracking, Chat apps) and **Regional & Special** lists (Anti-Porn, Arabic, Bulgarian, Chinese, Czech/Slovak, Dutch, Estonian, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Icelandic, Indonesian ABPindo, Italian, Japanese, Korean, Latvian, Lithuanian, Macedonian, Nordic, Persian, Polish, Romanian, Russian, Slovenian, Spanish, Portuguese, Swedish, Thai, Turkish, Vietnamese, Experimental).
   - YouTube `document_start` JSON-pruning scriptlet (`adPlacements`, `playerAds`, `adSlots`) + in-stream ad fallback to avoid anti-adblock bait triggers.
   - Automatic HTTP-to-HTTPS upgrades, tracking query-parameter stripping (`utm_*`, `fbclid`, `gclid`, etc.), and basic DNT/WebGL fingerprint hardening.
 - **Multi-Tab & Private Mode**:
