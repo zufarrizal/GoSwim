@@ -40,6 +40,9 @@ var (
 	procStringClear              *windows.LazyProc
 	procStringUserFree           *windows.LazyProc
 	procRequestCtxCreate         *windows.LazyProc
+	procPrefManagerGetGlobal     *windows.LazyProc
+	procValueCreate              *windows.LazyProc
+	procPostTask                 *windows.LazyProc
 
 	kernel32             = windows.NewLazySystemDLL("kernel32.dll")
 	procGetModuleHandleW = kernel32.NewProc("GetModuleHandleW")
@@ -193,6 +196,12 @@ type RequestContextSettings struct {
 	_pad1                            int32
 }
 
+// Task matches cef_task_t.
+type Task struct {
+	Base    BaseRefCounted
+	Execute uintptr
+}
+
 // App matches cef_app_t.
 type App struct {
 	Base                          BaseRefCounted
@@ -325,6 +334,9 @@ func Init() error {
 		procStringClear = libcef.NewProc("cef_string_utf16_clear")
 		procStringUserFree = libcef.NewProc("cef_string_userfree_utf16_free")
 		procRequestCtxCreate = libcef.NewProc("cef_request_context_create_context")
+		procPrefManagerGetGlobal = libcef.NewProc("cef_preference_manager_get_global")
+		procValueCreate = libcef.NewProc("cef_value_create")
+		procPostTask = libcef.NewProc("cef_post_task")
 
 		procApiHash.Call(APIVersion15000, 0)
 	})
@@ -342,31 +354,13 @@ func ExecuteProcess() int {
 	return int(int32(r))
 }
 
-var appInstance *App
-
-// Initialize starts the CEF browser process with multi_threaded_message_loop = 1
-// and optional DNS-over-HTTPS template URL.
+// Initialize starts the CEF browser process with multi_threaded_message_loop = 1.
 func Initialize(cachePath, exeDir, dohTemplate string) bool {
 	if err := Init(); err != nil {
 		return false
 	}
 	hInst, _, _ := procGetModuleHandleW.Call(0)
 	args := MainArgs{Instance: hInst}
-
-	var appPtr uintptr
-	if dohTemplate != "" {
-		appInstance = &App{
-			Base: makeBase(unsafe.Sizeof(App{})),
-			OnBeforeCommandLineProcessing: syscall.NewCallback(func(_ uintptr, processType uintptr, cmdLine uintptr) uintptr {
-				if processType == 0 && cmdLine != 0 {
-					CommandLineAppendSwitchWithValue(cmdLine, "dns-over-https-mode", "secure")
-					CommandLineAppendSwitchWithValue(cmdLine, "dns-over-https-templates", dohTemplate)
-				}
-				return 0
-			}),
-		}
-		appPtr = uintptr(unsafe.Pointer(appInstance))
-	}
 
 	var settings Settings
 	settings.Size = unsafe.Sizeof(settings)
@@ -383,14 +377,81 @@ func Initialize(cachePath, exeDir, dohTemplate string) bool {
 	r, _, _ := procInitialize.Call(
 		uintptr(unsafe.Pointer(&args)),
 		uintptr(unsafe.Pointer(&settings)),
-		appPtr, 0,
+		0, 0,
 	)
 	ClearString(&settings.RootCachePath)
 	ClearString(&settings.CachePath)
 	ClearString(&settings.ResourcesDirPath)
 	ClearString(&settings.LocalesDirPath)
 	ClearString(&settings.JavascriptFlags)
-	return r != 0
+	if r == 0 {
+		return false
+	}
+	SetSecureDNS(dohTemplate)
+	return true
+}
+
+var (
+	pendingDNSMode string
+	pendingDNSTmpl string
+	dnsTaskMu      sync.Mutex
+	dnsTaskKeep    *Task
+)
+
+// SetSecureDNS applies Chromium's dns_over_https.mode and dns_over_https.templates
+// live on CEF's UI thread via cef_preference_manager_get_global().
+func SetSecureDNS(dohTemplate string) {
+	if procPostTask == nil || procPrefManagerGetGlobal == nil || procValueCreate == nil {
+		return
+	}
+	dnsTaskMu.Lock()
+	if dohTemplate == "" {
+		pendingDNSMode = "automatic"
+		pendingDNSTmpl = ""
+	} else {
+		pendingDNSMode = "secure"
+		pendingDNSTmpl = dohTemplate
+	}
+	if dnsTaskKeep == nil {
+		dnsTaskKeep = &Task{
+			Base: makeBase(unsafe.Sizeof(Task{})),
+			Execute: syscall.NewCallback(func(_ uintptr) uintptr {
+				dnsTaskMu.Lock()
+				mode := pendingDNSMode
+				tmpl := pendingDNSTmpl
+				dnsTaskMu.Unlock()
+
+				pm, _, _ := procPrefManagerGetGlobal.Call()
+				if pm == 0 {
+					return 0
+				}
+				setPrefString(pm, "dns_over_https.mode", mode)
+				setPrefString(pm, "dns_over_https.templates", tmpl)
+				ReleaseObj(pm)
+				return 0
+			}),
+		}
+	}
+	tPtr := uintptr(unsafe.Pointer(dnsTaskKeep))
+	dnsTaskMu.Unlock()
+	procPostTask.Call(0, tPtr) // TID_UI = 0
+}
+
+func setPrefString(pm uintptr, key, val string) {
+	v, _, _ := procValueCreate.Call()
+	if v == 0 {
+		return
+	}
+	var vs String
+	SetString(&vs, val)
+	vtableCall(v, 23, uintptr(unsafe.Pointer(&vs))) // cef_value_t.set_string
+	ClearString(&vs)
+
+	var ks, errStr String
+	SetString(&ks, key)
+	vtableCall(pm, 9, uintptr(unsafe.Pointer(&ks)), v, uintptr(unsafe.Pointer(&errStr))) // set_preference
+	ClearString(&ks)
+	ClearString(&errStr)
 }
 
 // Shutdown shuts down CEF cleanly.

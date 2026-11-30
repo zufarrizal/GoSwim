@@ -149,6 +149,13 @@ func (m *Manager) AttachMainWindow(hwnd uintptr) error {
 	return nil
 }
 
+// ApplyDNSProvider updates CEF's DNS-over-HTTPS preference live without restarting.
+func (m *Manager) ApplyDNSProvider(id string) {
+	if m.cefReady {
+		cef.SetSecureDNS(dnsTemplateForID(id))
+	}
+}
+
 // CreateTab opens a new tab and navigates it to rawInput.
 func (m *Manager) CreateTab(rawInput string, private bool) string {
 	id := fmt.Sprintf("tab-%d", m.nextID.Add(1))

@@ -1395,9 +1395,11 @@ func (w *AppWindow) openSettingsMenu() {
 			return
 		}
 		if cmd >= 200 && int(cmd-200) < len(browser.AvailableDNSProviders) {
-			cfg.DNSProvider = browser.AvailableDNSProviders[cmd-200].ID
+			p := browser.AvailableDNSProviders[cmd-200]
+			cfg.DNSProvider = p.ID
 			_ = w.store.SaveSettings(cfg)
-			w.showToast("DNS saved (restart to apply)")
+			w.manager.ApplyDNSProvider(p.ID)
+			w.showToast("DNS: " + p.Label)
 			return
 		}
 		return
