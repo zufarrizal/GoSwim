@@ -1,0 +1,19 @@
+# Build & release artifacts
+build/
+dist/
+third_party/cef/
+*.exe
+*.dll
+*.log
+
+# Local engineering docs (not uploaded)
+PROJECT_MAP.md
+CHANGELOG.md
+
+# IDEs & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+.github/workflows/
